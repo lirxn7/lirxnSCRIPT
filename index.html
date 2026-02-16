@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>LIRXN7 Ultimate</title>
+<title>YAUtaube Ultimate</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <style>
@@ -107,39 +107,12 @@ padding:12px;
 border-radius:10px;
 }
 
-/* ========================= */
-/* 📱 HANDY LAYOUT (NEU)     */
-/* ========================= */
+/* 📱 HANDY LAYOUT */
 @media (max-width: 768px){
-
-body{
-flex-direction:column;
-height:auto;
-}
-
-.sidebar{
-width:100%;
-display:flex;
-flex-direction:column;
-}
-
-.main{
-width:100%;
-}
-
-.toolbar{
-overflow-x:auto;
-flex-wrap:nowrap;
-}
-
-.toolbar button{
-flex:0 0 auto;
-}
-
-.editor{
-padding:15px;
-}
-
+body{flex-direction:column;height:auto;}
+.sidebar{width:100%;}
+.main{width:100%;}
+.toolbar{overflow-x:auto;}
 }
 </style>
 </head>
@@ -147,7 +120,7 @@ padding:15px;
 <body>
 
 <div class="sidebar">
-<h2>🔥 LIRXN7 Ultimate</h2>
+<h2>🔥 YAUtaube Ultimate</h2>
 
 <b>📁 Kategorien</b>
 <button class="cat active" id="cat-alle" onclick="openCategory('alle')">📄 Alle</button>
@@ -183,7 +156,7 @@ padding:15px;
 
 <div id="aiPanel">
 <h2>🤖 AI</h2>
-<textarea id="aiIn" placeholder="Schreib einfach was du willst (z.B. 5+5)"></textarea><br><br>
+<textarea id="aiIn" placeholder="Schreib einfach was du willst"></textarea><br><br>
 <button onclick="runAI()">Antwort generieren</button>
 <div id="aiOut"></div>
 </div>
@@ -192,8 +165,11 @@ padding:15px;
 </div>
 
 <script>
-let categories = JSON.parse(localStorage.getItem("lirxn7_categories")) || {alle:"", scripting:""};
-let notes = JSON.parse(localStorage.getItem("lirxn7_notes")) || {};
+const STORAGE_KEY_CAT = "YAUtaube_categories";
+const STORAGE_KEY_NOTE = "YAUtaube_notes";
+
+let categories = JSON.parse(localStorage.getItem(STORAGE_KEY_CAT)) || {alle:"", scripting:""};
+let notes = JSON.parse(localStorage.getItem(STORAGE_KEY_NOTE)) || {};
 let currentMode="category";
 let currentKey="alle";
 
@@ -204,18 +180,17 @@ const aiPanel=document.getElementById("aiPanel");
 const notesDiv=document.getElementById("notes");
 const aiOut=document.getElementById("aiOut");
 
-/* AUTOSAVE */
 editor.addEventListener("input",manualSave);
 window.addEventListener("beforeunload",manualSave);
 
 function manualSave(){
 if(currentMode==="category"){
 categories[currentKey]=editor.innerHTML;
-localStorage.setItem("lirxn7_categories",JSON.stringify(categories));
+localStorage.setItem(STORAGE_KEY_CAT,JSON.stringify(categories));
 }
 if(currentMode==="note"){
 notes[currentKey]=editor.innerHTML;
-localStorage.setItem("lirxn7_notes",JSON.stringify(notes));
+localStorage.setItem(STORAGE_KEY_NOTE,JSON.stringify(notes));
 }
 }
 
@@ -232,17 +207,9 @@ toolbar.style.display="flex";
 uiPanel.style.display="none";
 aiPanel.style.display="none";
 
-if(cat==="ui"){
-editor.style.display="none";
-toolbar.style.display="none";
-uiPanel.style.display="block";
-return;
-}
-if(cat==="ai"){
-editor.style.display="none";
-aiPanel.style.display="block";
-return;
-}
+if(cat==="ui"){editor.style.display="none";toolbar.style.display="none";uiPanel.style.display="block";return;}
+if(cat==="ai"){editor.style.display="none";aiPanel.style.display="block";return;}
+
 editor.innerHTML=categories[cat]||"";
 }
 
@@ -256,25 +223,17 @@ s.textContent=name;
 s.onclick=()=>{
 currentMode="note";
 currentKey=name;
-document.querySelectorAll(".note").forEach(n=>n.classList.remove("active"));
-document.querySelectorAll(".cat").forEach(c=>c.classList.remove("active"));
-d.classList.add("active");
-editor.style.display="block";
-toolbar.style.display="flex";
-uiPanel.style.display="none";
-aiPanel.style.display="none";
 editor.innerHTML=notes[name];
 };
 const b=document.createElement("button");
 b.textContent="🗑";
 b.onclick=()=>{
 delete notes[name];
-localStorage.setItem("lirxn7_notes",JSON.stringify(notes));
+localStorage.setItem(STORAGE_KEY_NOTE,JSON.stringify(notes));
 renderNotes();
 editor.innerHTML="";
 };
-d.appendChild(s);
-d.appendChild(b);
+d.appendChild(s);d.appendChild(b);
 notesDiv.appendChild(d);
 });
 }
@@ -283,44 +242,31 @@ function addNote(){
 const n=prompt("Name der Notiz:");
 if(!n)return;
 notes[n]="";
-localStorage.setItem("lirxn7_notes",JSON.stringify(notes));
+localStorage.setItem(STORAGE_KEY_NOTE,JSON.stringify(notes));
 renderNotes();
 }
 
 function cmd(c){document.execCommand(c,false,null);}
 function insertTodo(){document.execCommand("insertHTML",false,"<div><input type='checkbox'> Aufgabe</div>");}
 function insertTable(){
-document.execCommand("insertHTML",false,
-"<table border='1'><tr><th>A</th><th>B</th></tr><tr><td>Text</td><td>Text</td></tr></table>");
+document.execCommand("insertHTML",false,"<table border='1'><tr><th>A</th><th>B</th></tr><tr><td>Text</td><td>Text</td></tr></table>");
 }
 function insertImage(){
-editor.focus();
 const i=document.createElement("input");
 i.type="file";i.accept="image/*";
 i.onchange=()=>{
 const r=new FileReader();
-r.onload=()=>{
-document.execCommand("insertHTML",false,
-`<img src="${r.result}" style="max-width:100%">`);
-};
+r.onload=()=>document.execCommand("insertHTML",false,`<img src="${r.result}" style="max-width:100%">`);
 r.readAsDataURL(i.files[0]);
 };
 i.click();
 }
 
-function exportPDF(){alert("PDF Export (Demo)");}
+function exportPDF(){alert("PDF Export Demo");}
 function aiSuggest(){openCategory("ai");}
 
 function runAI(){
 const t=document.getElementById("aiIn").value.trim();
-if(!t)return;
-const m=t.replace(/was ist|=|\?/gi,"").match(/(\d+)\s*([\+\-\*\/])\s*(\d+)/);
-if(m){
-const a=+m[1],op=m[2],b=+m[3];
-let r=op==="+"?a+b:op==="-"?a-b:op==="*"?a*b:op==="/"&&b!==0?a/b:"Fehler";
-aiOut.innerText="Antwort:\n\n"+r;
-return;
-}
 aiOut.innerText="Antwort:\n\n"+t;
 }
 
