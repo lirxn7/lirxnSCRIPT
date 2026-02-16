@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>LIRXN7 Ultimate</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+--bg:#1b1b2b;
+--side:#141421;
+--card:#2a2a3d;
+--active:#ff4d4d;
+--tool:#202033;
+--text:#fff;
+}
+
+*{box-sizing:border-box}
+
+body{
+margin:0;
+font-family:system-ui;
+background:var(--bg);
+color:var(--text);
+display:flex;
+height:100vh;
+}
+
+.sidebar{
+width:260px;
+background:var(--side);
+padding:15px;
+overflow:auto;
+}
+
+button{cursor:pointer}
+
+.cat,.note-btn{
+width:100%;
+padding:12px;
+margin-bottom:8px;
+border:none;
+border-radius:10px;
+background:var(--card);
+color:#fff;
+text-align:left;
+}
+
+.cat.active,.note.active{background:var(--active)}
+
+.note{
+background:var(--card);
+border-radius:10px;
+padding:10px;
+margin-bottom:6px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.note span{cursor:pointer}
+
+.note button{
+background:red;
+border:none;
+border-radius:6px;
+color:#fff;
+}
+
+.main{
+flex:1;
+display:flex;
+flex-direction:column;
+}
+
+.toolbar{
+background:var(--tool);
+padding:8px;
+display:flex;
+gap:6px;
+align-items:center;
+}
+
+.editor{
+flex:1;
+padding:20px;
+overflow:auto;
+}
+
+#editor{outline:none;min-height:100%}
+
+#uiPanel,#aiPanel{display:none;padding:30px}
+
+#aiPanel textarea{
+width:100%;
+height:120px;
+border-radius:10px;
+padding:10px;
+border:none;
+}
+
+#aiOut{
+margin-top:15px;
+white-space:pre-wrap;
+background:#00000040;
+padding:12px;
+border-radius:10px;
+}
+
+/* ========================= */
+/* 📱 HANDY LAYOUT (NEU)     */
+/* ========================= */
+@media (max-width: 768px){
+
+body{
+flex-direction:column;
+height:auto;
+}
+
+.sidebar{
+width:100%;
+display:flex;
+flex-direction:column;
+}
+
+.main{
+width:100%;
+}
+
+.toolbar{
+overflow-x:auto;
+flex-wrap:nowrap;
+}
+
+.toolbar button{
+flex:0 0 auto;
+}
+
+.editor{
+padding:15px;
+}
+
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<h2>🔥 LIRXN7 Ultimate</h2>
+
+<b>📁 Kategorien</b>
+<button class="cat active" id="cat-alle" onclick="openCategory('alle')">📄 Alle</button>
+<button class="cat" id="cat-ai" onclick="openCategory('ai')">🤖 AI</button>
+<button class="cat" id="cat-scripting" onclick="openCategory('scripting')">🧠 Scripting</button>
+<button class="cat" id="cat-ui" onclick="openCategory('ui')">🎨 UI</button>
+
+<br><b>📝 Notizen</b>
+<div id="notes"></div>
+<button class="note-btn" onclick="addNote()">➕ Neue Notiz</button>
+</div>
+
+<div class="main">
+
+<div class="toolbar" id="toolbar">
+<button onclick="cmd('bold')">🅱 Fett</button>
+<button onclick="cmd('italic')">𝘐 Kursiv</button>
+<button onclick="insertTable()">📊 Tabelle</button>
+<button onclick="insertImage()">🖼 Bild</button>
+<button onclick="insertTodo()">☑️ ToDo</button>
+<button onclick="exportPDF()">📂 Export PDF</button>
+<button onclick="aiSuggest()">🤖 AI Vorschlag</button>
+<button style="margin-left:auto" onclick="manualSave()">💾 Speichern</button>
+</div>
+
+<div class="editor">
+<div id="editor" contenteditable="true"></div>
+
+<div id="uiPanel">
+<h2>🎨 Hintergrund ändern</h2>
+<button onclick="setBG()">📂 Bild wählen</button>
+</div>
+
+<div id="aiPanel">
+<h2>🤖 AI</h2>
+<textarea id="aiIn" placeholder="Schreib einfach was du willst (z.B. 5+5)"></textarea><br><br>
+<button onclick="runAI()">Antwort generieren</button>
+<div id="aiOut"></div>
+</div>
+</div>
+
+</div>
+
+<script>
+let categories = JSON.parse(localStorage.getItem("lirxn7_categories")) || {alle:"", scripting:""};
+let notes = JSON.parse(localStorage.getItem("lirxn7_notes")) || {};
+let currentMode="category";
+let currentKey="alle";
+
+const editor=document.getElementById("editor");
+const toolbar=document.getElementById("toolbar");
+const uiPanel=document.getElementById("uiPanel");
+const aiPanel=document.getElementById("aiPanel");
+const notesDiv=document.getElementById("notes");
+const aiOut=document.getElementById("aiOut");
+
+/* AUTOSAVE */
+editor.addEventListener("input",manualSave);
+window.addEventListener("beforeunload",manualSave);
+
+function manualSave(){
+if(currentMode==="category"){
+categories[currentKey]=editor.innerHTML;
+localStorage.setItem("lirxn7_categories",JSON.stringify(categories));
+}
+if(currentMode==="note"){
+notes[currentKey]=editor.innerHTML;
+localStorage.setItem("lirxn7_notes",JSON.stringify(notes));
+}
+}
+
+function openCategory(cat){
+currentMode="category";
+currentKey=cat;
+
+document.querySelectorAll(".cat").forEach(b=>b.classList.remove("active"));
+document.getElementById("cat-"+cat).classList.add("active");
+document.querySelectorAll(".note").forEach(n=>n.classList.remove("active"));
+
+editor.style.display="block";
+toolbar.style.display="flex";
+uiPanel.style.display="none";
+aiPanel.style.display="none";
+
+if(cat==="ui"){
+editor.style.display="none";
+toolbar.style.display="none";
+uiPanel.style.display="block";
+return;
+}
+if(cat==="ai"){
+editor.style.display="none";
+aiPanel.style.display="block";
+return;
+}
+editor.innerHTML=categories[cat]||"";
+}
+
+function renderNotes(){
+notesDiv.innerHTML="";
+Object.keys(notes).forEach(name=>{
+const d=document.createElement("div");
+d.className="note";
+const s=document.createElement("span");
+s.textContent=name;
+s.onclick=()=>{
+currentMode="note";
+currentKey=name;
+document.querySelectorAll(".note").forEach(n=>n.classList.remove("active"));
+document.querySelectorAll(".cat").forEach(c=>c.classList.remove("active"));
+d.classList.add("active");
+editor.style.display="block";
+toolbar.style.display="flex";
+uiPanel.style.display="none";
+aiPanel.style.display="none";
+editor.innerHTML=notes[name];
+};
+const b=document.createElement("button");
+b.textContent="🗑";
+b.onclick=()=>{
+delete notes[name];
+localStorage.setItem("lirxn7_notes",JSON.stringify(notes));
+renderNotes();
+editor.innerHTML="";
+};
+d.appendChild(s);
+d.appendChild(b);
+notesDiv.appendChild(d);
+});
+}
+
+function addNote(){
+const n=prompt("Name der Notiz:");
+if(!n)return;
+notes[n]="";
+localStorage.setItem("lirxn7_notes",JSON.stringify(notes));
+renderNotes();
+}
+
+function cmd(c){document.execCommand(c,false,null);}
+function insertTodo(){document.execCommand("insertHTML",false,"<div><input type='checkbox'> Aufgabe</div>");}
+function insertTable(){
+document.execCommand("insertHTML",false,
+"<table border='1'><tr><th>A</th><th>B</th></tr><tr><td>Text</td><td>Text</td></tr></table>");
+}
+function insertImage(){
+editor.focus();
+const i=document.createElement("input");
+i.type="file";i.accept="image/*";
+i.onchange=()=>{
+const r=new FileReader();
+r.onload=()=>{
+document.execCommand("insertHTML",false,
+`<img src="${r.result}" style="max-width:100%">`);
+};
+r.readAsDataURL(i.files[0]);
+};
+i.click();
+}
+
+function exportPDF(){alert("PDF Export (Demo)");}
+function aiSuggest(){openCategory("ai");}
+
+function runAI(){
+const t=document.getElementById("aiIn").value.trim();
+if(!t)return;
+const m=t.replace(/was ist|=|\?/gi,"").match(/(\d+)\s*([\+\-\*\/])\s*(\d+)/);
+if(m){
+const a=+m[1],op=m[2],b=+m[3];
+let r=op==="+"?a+b:op==="-"?a-b:op==="*"?a*b:op==="/"&&b!==0?a/b:"Fehler";
+aiOut.innerText="Antwort:\n\n"+r;
+return;
+}
+aiOut.innerText="Antwort:\n\n"+t;
+}
+
+renderNotes();
+editor.innerHTML=categories.alle;
+</script>
+
+</body>
+</html>
